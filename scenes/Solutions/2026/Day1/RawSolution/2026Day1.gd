@@ -27,9 +27,11 @@ func get_extreme_ids_product(maxRecord: Array, topNIds: int, scoreRange: Array =
 	var product: int = 1
 	var idsCounted: int = 0
 	for countInd: int in scoreRange:
-		if maxRecord[countInd] == null or idsCounted == topNIds: continue
+		if maxRecord[countInd] == null: continue
+		elif idsCounted == topNIds: break
+		
 		for id: String in maxRecord[countInd]:
-			if idsCounted == topNIds: continue
+			if idsCounted == topNIds: break
 			product *= id.to_int()
 			print_log(id)
 			idsCounted += 1
