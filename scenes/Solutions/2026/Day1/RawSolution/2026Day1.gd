@@ -8,7 +8,7 @@ func get_id_to_max_record(input: String) -> Dictionary[String, int]:
 	return idRecord
 
 # map counts to a list of ids that appear that many times via an array
-# last elements in the array are the ones that appear the most 
+# last elements in the array are the ones that appear the most, first elements appear the least
 func get_max_to_id_record(idRecord: Dictionary[String, int]) -> Array:
 	var ids: Array = idRecord.keys()
 	var counts: Array = idRecord.values()
