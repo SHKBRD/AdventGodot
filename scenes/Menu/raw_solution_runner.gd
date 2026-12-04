@@ -24,6 +24,7 @@ func get_input_from_solution_path(scriptPath: String) -> String:
 
 func run_solutions(scriptPath: String) -> void:
 	var adventInput: String = get_input_from_solution_path(scriptPath)
+	print("adventInput from " + scriptPath + ": ->" + str(adventInput!=""))
 	assert(adventInput != "", "No input given!!")
 	
 	var partSolver1: RawSolutionPartSolver = Instantiate.scene(RawSolutionPartSolver)

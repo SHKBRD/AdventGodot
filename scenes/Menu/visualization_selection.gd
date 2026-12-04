@@ -27,8 +27,7 @@ func set_path(path: String) -> void:
 	representPath = path
 
 func is_solution_raw() -> String:
-	var dir: DirAccess = DirAccess.open(representPath)
-	var dirFiles: PackedStringArray = dir.get_files()
+	var dirFiles: PackedStringArray = ResourceLoader.list_directory(representPath)
 	var gdInd: int = -1
 	for fileInd: int in dirFiles.size():
 		if dirFiles[fileInd].ends_with(".gd"):
@@ -43,8 +42,9 @@ func is_solution_raw() -> String:
 	return ""
 
 func is_solution_visualization() -> String:
-	var dir: DirAccess = DirAccess.open(representPath)
-	if dir.get_files().has("main.tscn"): return representPath + "main.tscn"
+	var scene_path: String = representPath.path_join("main.tscn")
+	if ResourceLoader.exists(scene_path):
+		return scene_path
 	return ""
 
 func _on_visualization_pressed() -> void:

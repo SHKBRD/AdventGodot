@@ -1,15 +1,15 @@
-[gd_scene load_steps=2 format=3 uid="uid://e67of5oi6ufp"]
+[gd_scene format=3 uid="uid://e67of5oi6ufp"]
 
 [ext_resource type="Script" uid="uid://4l554ciqv5ce" path="res://scenes/Menu/visualization_selection.gd" id="1_1t4ks"]
 
-[node name="VisMenuSelection" type="Control"]
+[node name="VisMenuSelection" type="Control" unique_id=481776009]
 layout_mode = 3
 anchors_preset = 0
 size_flags_horizontal = 3
 size_flags_vertical = 3
 script = ExtResource("1_1t4ks")
 
-[node name="Visualization" type="Button" parent="."]
+[node name="Visualization" type="Button" parent="." unique_id=1380487589]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
