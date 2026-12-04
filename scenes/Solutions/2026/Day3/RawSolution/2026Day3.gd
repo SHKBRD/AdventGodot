@@ -1,20 +1,24 @@
 extends Solution
 
-func solve1(input: String) -> Variant:
-	var solution: int = 0
-	
-	var inputGrid: PackedStringArray = input.split("\n")
-	var xToYLookup: Array[Array] = []
+func build_tree_lookups(inputGrid: PackedStringArray, xToYLookup: Array[Array], treeLookup: Dictionary[Vector2i, bool]):
 	xToYLookup.resize(inputGrid[0].length())
 	for i: int in xToYLookup.size():
 		xToYLookup[i] = []
 	
-	var treeLookup: Dictionary[Vector2i, bool] = {}
 	for rowInd: int in inputGrid.size():
 		for colInd: int in inputGrid[rowInd].length():
 			if inputGrid[rowInd][colInd] == "#": 
 				treeLookup[Vector2i(colInd, rowInd)] = true
 				xToYLookup[colInd].append(rowInd)
+
+
+func solve1(input: String) -> Variant:
+	var solution: int = 0
+	
+	var inputGrid: PackedStringArray = input.split("\n")
+	var xToYLookup: Array[Array] = []
+	var treeLookup: Dictionary[Vector2i, bool] = {}
+	build_tree_lookups(inputGrid, xToYLookup, treeLookup)
 	
 	# only check for squares leftward and downward, searching right+left/up+down results in duplicates
 	# pick a tree, this will be our "top left" corner
@@ -32,8 +36,6 @@ func solve1(input: String) -> Variant:
 			# top right corner lines up
 			treeLookup.has(Vector2i(tree.x+squareLength, tree.y)): 
 				solution+=1
-
-	print_log(xToYLookup)
 	
 	return solution
 
@@ -42,16 +44,8 @@ func solve2(input: String) -> Variant:
 	
 	var inputGrid: PackedStringArray = input.split("\n")
 	var xToYLookup: Array[Array] = []
-	xToYLookup.resize(inputGrid[0].length())
-	for i: int in xToYLookup.size():
-		xToYLookup[i] = []
-	
 	var treeLookup: Dictionary[Vector2i, bool] = {}
-	for rowInd: int in inputGrid.size():
-		for colInd: int in inputGrid[rowInd].length():
-			if inputGrid[rowInd][colInd] == "#": 
-				treeLookup[Vector2i(colInd, rowInd)] = true
-				xToYLookup[colInd].append(rowInd)
+	build_tree_lookups(inputGrid, xToYLookup, treeLookup)
 	
 	# only check for squares leftward and downward, searching right+left/up+down results in duplicates
 	# pick a tree, this will be our "top left" corner
@@ -75,7 +69,5 @@ func solve2(input: String) -> Variant:
 				# "top right" corner lines up
 				treeLookup.has(Vector2i(tree.x+squareLength-xOff, tree.y-xOff)):
 					solution+=1
-	
-	print_log(xToYLookup)
 	
 	return solution
