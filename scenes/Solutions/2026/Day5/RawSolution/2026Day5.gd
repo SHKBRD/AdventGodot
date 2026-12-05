@@ -26,17 +26,7 @@ func button_octal(prevVal: int) -> int:
 func button_backspace(prevVal: int) -> int:
 	return prevVal/10
 
-func test_buttons_levels_deep(possibleTimesDict: Dictionary[int, int], possibleButtons: Array[Callable], startingValue: int, levelsToGo: int) -> void:
-	if (possibleTimesDict.has(startingValue) and possibleTimesDict[startingValue] > levelsToGo) or levelsToGo==0: return
-	for button: Callable in possibleButtons:
-		var outcome: int = button.call(startingValue)
-		test_buttons_levels_deep(possibleTimesDict, possibleButtons, outcome, levelsToGo-1)
-		possibleTimesDict[outcome] = levelsToGo
-		
-
-func solve1(input: String) -> Variant:
-	var solution: int = 0
-	
+func assemble_buttons(input: String) -> Array[Callable]:
 	input = input.substr(0, input.length()-1)
 	var buttons: PackedStringArray = input.split(" ", false)
 	
@@ -61,27 +51,57 @@ func solve1(input: String) -> Variant:
 			var bindNumber: int = button.substr(1, button.length()-2).to_int()
 			print("BoundNumber: " + str(bindNumber))
 			functionButtons.append(button_number.bind(bindNumber))
+	return functionButtons
+
+func test_buttons_levels_deep(possibleTimesDict: Dictionary[int, int], possibleButtons: Array[Callable], startingValue: int, levelsToGo: int) -> void:
+	if (possibleTimesDict.has(startingValue) and possibleTimesDict[startingValue] > levelsToGo) or levelsToGo==0: return
+	for button: Callable in possibleButtons:
+		var outcome: int = button.call(startingValue)
+		test_buttons_levels_deep(possibleTimesDict, possibleButtons, outcome, levelsToGo-1)
+		possibleTimesDict[outcome] = levelsToGo
+
+# switch from recursive DFS to iterative BFS
+# an optimization would be to skip all of the already-visited times but this one works too
+func test_buttons_levels_deep_p2(markedTimesDict: Dictionary[int, bool], possibleButtons: Array[Callable], startingValue: int) -> void:
+	var newTimePossible: bool = true
+	while newTimePossible:
+		newTimePossible = false
+		for markedTime: int in markedTimesDict:
+			for button: Callable in possibleButtons:
+				var outcome: int = button.call(markedTime)
+				if (markedTimesDict.has(outcome)): continue
+				if outcome > 9999: continue
+				markedTimesDict[outcome] = true
+				newTimePossible = true
+
+func solve1(input: String) -> Variant:
+	var solution: int = 0
+	
+	var functionButtons: Array[Callable] = assemble_buttons(input)
 	
 	var possibleVals: Dictionary[int, int] = {}
 	test_buttons_levels_deep(possibleVals, functionButtons, 0, 3)
 	var resultingKeys: Array = possibleVals.keys()
 	resultingKeys.sort()
-	print(resultingKeys)
+	#print(resultingKeys)
 	
 	for num: int in resultingKeys:
 		solution += num
-	
-	var num: int = 101
-	num = functionButtons[3].call(num)
-	print(functionButtons[0].get_bound_arguments())
-	print(num)
-	print(functionButtons.map(func(c:Callable): return c.get_bound_arguments()))
-	print(buttons)
-	print(button_octal(123))
 	
 	return solution
 
 func solve2(input: String) -> Variant:
 	var solution: int = 0
+	
+	var functionButtons: Array[Callable] = assemble_buttons(input)
+	
+	var possibleVals: Dictionary[int, bool] = {0: true}
+	test_buttons_levels_deep_p2(possibleVals, functionButtons, 0)
+	var resultingKeys: Array = possibleVals.keys()
+	resultingKeys.sort()
+	#print(resultingKeys)
+	
+	for num: int in resultingKeys:
+		solution += num
 	
 	return solution
