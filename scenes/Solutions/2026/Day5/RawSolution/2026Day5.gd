@@ -12,10 +12,13 @@ func button_divide(prevVal: int, num: int) -> int:
 
 func button_replace(prevVal: int, num1: int, num2: int) -> int:
 	var strNum: String = str(prevVal)
+	var assembleString: String = ""
 	for ind: int in strNum.length():
 		if strNum[ind] == str(num1):
-			strNum[ind] = str(num2)
-	return strNum.to_int()
+			assembleString += str(num2)
+		else:
+			assembleString += strNum[ind]
+	return assembleString.to_int()
 
 func button_octal(prevVal: int) -> int:
 	return String.num_int64(prevVal, 8).to_int()
@@ -23,12 +26,12 @@ func button_octal(prevVal: int) -> int:
 func button_backspace(prevVal: int) -> int:
 	return prevVal/10
 
-func test_buttons_levels_deep(possibleTimesDict: Dictionary[int, bool], possibleButtons: Array[Callable], startingValue: int, levelsToGo: int) -> void:
-	if possibleTimesDict.has(startingValue) or levelsToGo==0: return
+func test_buttons_levels_deep(possibleTimesDict: Dictionary[int, int], possibleButtons: Array[Callable], startingValue: int, levelsToGo: int) -> void:
+	if (possibleTimesDict.has(startingValue) and possibleTimesDict[startingValue] > levelsToGo) or levelsToGo==0: return
 	for button: Callable in possibleButtons:
 		var outcome: int = button.call(startingValue)
 		test_buttons_levels_deep(possibleTimesDict, possibleButtons, outcome, levelsToGo-1)
-		possibleTimesDict[outcome] = true
+		possibleTimesDict[outcome] = levelsToGo
 		
 
 func solve1(input: String) -> Variant:
@@ -59,7 +62,7 @@ func solve1(input: String) -> Variant:
 			print("BoundNumber: " + str(bindNumber))
 			functionButtons.append(button_number.bind(bindNumber))
 	
-	var possibleVals: Dictionary[int, bool] = {}
+	var possibleVals: Dictionary[int, int] = {}
 	test_buttons_levels_deep(possibleVals, functionButtons, 0, 3)
 	var resultingKeys: Array = possibleVals.keys()
 	resultingKeys.sort()
@@ -68,8 +71,8 @@ func solve1(input: String) -> Variant:
 	for num: int in resultingKeys:
 		solution += num
 	
-	var num: int = 0
-	num = functionButtons[0].call(num)
+	var num: int = 101
+	num = functionButtons[3].call(num)
 	print(functionButtons[0].get_bound_arguments())
 	print(num)
 	print(functionButtons.map(func(c:Callable): return c.get_bound_arguments()))
