@@ -1,6 +1,46 @@
 extends Node
 class_name Helper
 
+class Matrix:
+	var mtx: Array[Array] = []
+	var rowCount: int
+	var colCount: int
+	func _init(rows: int, columns: int) -> void:
+		rowCount = rows
+		colCount = columns
+		var row: Array = []
+		for colInd: int in columns:
+			row.append(0)
+		for rowInd: int in rows:
+			mtx.append(row.duplicate(true))
+	
+	func set_matrix(newMtx: Array[Array]) -> void:
+		assert(newMtx.size() == rowCount, "Incorrect row count!")
+		for row in newMtx:
+			assert(row.size() == colCount, "Incorrect column count!")
+		self.mtx = newMtx
+	
+	func add(mtx2: Matrix) -> Matrix:
+		if not (self.rowCount == mtx2.rowCount and self.colCount == mtx2.colCount):
+			assert(false, "Matrices cannot be be added!")
+		var addMtx: Matrix = Matrix.new(rowCount, colCount)
+		for rowInd: int in rowCount:
+			for colInd: int in colCount:
+				addMtx.mtx[rowInd][colInd] = mtx[rowInd][colInd] + mtx2.mtx[rowInd][colInd]
+		return addMtx
+	
+	func multiply(mtx2: Matrix) -> Matrix:
+		assert(colCount == mtx2.rowCount, "Matrices cannot be multiplied!")
+		var mulMtx: Matrix = Matrix.new(rowCount, mtx2.colCount)
+		for rowInd: int in rowCount:
+			for colInd: int in mtx2.colCount:
+				for focusInd: int in colCount:
+					mulMtx.mtx[rowInd][colInd] += (
+						mtx[rowInd][focusInd] *
+						mtx2.mtx[focusInd][colInd]
+					)
+		return mulMtx
+
 static func print_fail(message: String) -> void:
 	print_rich("[color=red][shake rate=20.0 level=5 connected=1]%s[/shake][/color]" % message)
 
