@@ -10,7 +10,7 @@ class Matrix:
 		colCount = columns
 		var row: Array = []
 		for colInd: int in columns:
-			row.append(0)
+			row.append(0.0)
 		for rowInd: int in rows:
 			mtx.append(row.duplicate(true))
 	

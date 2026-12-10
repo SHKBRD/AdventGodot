@@ -42,6 +42,7 @@ func evaluate_position_p1(target: String, lookup: Dictionary[String, Array]) -> 
 	return Vector2i(-1, -1)
 
 func solve1(input: String) -> Variant:
+	return ""
 	var lookup: Dictionary[String, Array] = build_lookup(input)
 	
 	var shovelPosition: Vector2i = evaluate_position_p1("SHOVEL", lookup)
@@ -51,28 +52,39 @@ func solve1(input: String) -> Variant:
 	return solution
 #[[[nodes], Vector2i]]
 func get_p2_instructions(input: String) -> Array:
-	var instructions: Array = [[],[],[]]
+	var instructions: Array = [[], [], []]
+	
 	for line: String in input.split("\n", false):
 		var nodes: Array[String] = []
-		var position: Vector2i = Vector2.ZERO
-		var lineSplit: PackedStringArray = line.split(" ", false)
-		match lineSplit.size():
-			# is at
-			4:
-				nodes.append(lineSplit[0])
-				var posSplit: PackedStringArray = lineSplit[3].split(",")
-				position = Vector2i(posSplit[0].to_int(), posSplit[1].to_int())
-			# is from
-			5:
-				nodes.append_array([lineSplit[0], lineSplit[4]])
-				var posSplit: PackedStringArray = lineSplit[2].split(",")
-				var x: int = posSplit[0].to_int() if posSplit[0].is_valid_int() else posSplit[0].substr(1).to_int()
-				var y: int = posSplit[1].to_int() if posSplit[1].is_valid_int() else posSplit[1].substr(1).to_int()
-				position = Vector2i(x, y)
-			#is between
-			6:
-				nodes.append_array([lineSplit[0], lineSplit[3], lineSplit[5]])
-		instructions[lineSplit.size()-4].append([nodes, position])
+		var position: Vector2 = Vector2.ZERO
+		
+		var focusChar: String = line.substr(0, line.find(" "))
+		
+		if line.contains(" at "):
+			var coords: PackedStringArray = line.split(" ", false)[3].split(",")
+			position = Vector2(coords[0].to_int(), coords[1].to_int())
+			nodes.append(focusChar)
+			
+		elif line.contains(" from "):
+			var lineSplit: PackedStringArray = line.split(" ", false)
+			var coords: PackedStringArray = lineSplit[2].split(",")
+			
+			var x: int = coords[0].to_int() if coords[0].is_valid_int() else coords[0].substr(1).to_int()
+			var y: int = coords[1].to_int() if coords[1].is_valid_int() else coords[1].substr(1).to_int()
+			
+			position = Vector2(x, y)
+			nodes.append_array([focusChar, lineSplit[4]])
+			
+		elif line.contains(" between "):
+			var lineSplit: PackedStringArray = line.split(" ", false)
+			nodes.append_array([focusChar, lineSplit[3], lineSplit[5]])
+			
+		else:
+			push_error("Unrecognized instruction: " + line)
+			continue
+		
+		instructions[nodes.size() - 1].append([nodes, position])
+	
 	return instructions
 
 func get_p2_indeces(lookup: Array) -> Dictionary[String, int]:
@@ -82,33 +94,89 @@ func get_p2_indeces(lookup: Array) -> Dictionary[String, int]:
 			if not nodeInds.has(node): nodeInds[node] = nodeInds.size()
 	return nodeInds
 
-func solve2(input: String) -> Variant:
-	var solution: String = ""
-	var lookup: Array = get_p2_instructions(input)
-	var nodeIndeces: Dictionary[String, int] = get_p2_indeces(lookup)
+func get_closest_row_to_1(mat: Helper.Matrix, colInd: int) -> int:
+	var colValsOfRows: Array = []
+	colValsOfRows.resize(mat.mtx.size())
+	for rowInd: int in range(colInd, mat.mtx.size()):
+		var row: Array = mat.mtx[rowInd]
+		colValsOfRows[rowInd] = row[colInd]
+	var minNum = INF
+	var minInd: int = -1
+	if minNum == 0: assert(false, "something's wrong i can feel it")
+	for colValInd: int in range(colInd, colValsOfRows.size()):
+		var colVal = colValsOfRows[colValInd]
+		var colValAbs = abs(colVal)
+		if colVal == 0: continue
+		if colValAbs < abs(minNum): 
+			minNum = colVal
+			minInd = colValInd
+	if minInd == -1:
+		push_error("cannor find row")
+	return minInd
+
+func build_matrix(lookup: Array, nodeIndeces: Dictionary[String, int]) -> Helper.Matrix:
+	var allInstrs: Array = lookup[0]+lookup[1]+lookup[2]
+	var solveMatrix: Helper.Matrix = Helper.Matrix.new(allInstrs.size(), nodeIndeces.size()+1)
 	
-	var solveMatrix: Helper.Matrix = Helper.Matrix.new(lookup.size(), nodeIndeces.size()+1)
-	for instrInd: int in lookup.size():
-		var instr: Array = lookup[instrInd]
+	for instrInd: int in allInstrs.size():
+		var instr: Array = allInstrs[instrInd]
 		match instr[0].size():
 			1:
 				var node1: String = instr[0][0]
-				solveMatrix.mtx[instrInd][nodeIndeces[node1]] = 1
+				solveMatrix.mtx[instrInd][nodeIndeces[node1]] = 1.0
 				solveMatrix.mtx[instrInd][nodeIndeces.size()] = instr[1]
 			2:
 				var node1: String = instr[0][0]
 				var node2: String = instr[0][1]
-				solveMatrix.mtx[instrInd][nodeIndeces[node1]] = 1
-				solveMatrix.mtx[instrInd][nodeIndeces[node2]] = -1
+				solveMatrix.mtx[instrInd][nodeIndeces[node1]] = 1.0
+				solveMatrix.mtx[instrInd][nodeIndeces[node2]] = -1.0
 				solveMatrix.mtx[instrInd][nodeIndeces.size()] = instr[1]
 			3:
 				var node1: String = instr[0][0]
 				var node2: String = instr[0][1]
 				var node3: String = instr[0][2]
-				solveMatrix.mtx[instrInd][nodeIndeces[node1]] = 2
-				solveMatrix.mtx[instrInd][nodeIndeces[node2]] = -1
-				solveMatrix.mtx[instrInd][nodeIndeces[node3]] = -1
-				solveMatrix.mtx[instrInd][nodeIndeces.size()] = Vector2i.ZERO
+				solveMatrix.mtx[instrInd][nodeIndeces[node1]] = 2.0
+				solveMatrix.mtx[instrInd][nodeIndeces[node2]] = -1.0
+				solveMatrix.mtx[instrInd][nodeIndeces[node3]] = -1.0
+				solveMatrix.mtx[instrInd][nodeIndeces.size()] = Vector2.ZERO
+	return solveMatrix
+
+func get_unit_row_based_on_column(targetRow: Array, focusColumn: int) -> Array:
+	if targetRow[focusColumn] == 0: push_error("cannot normalize 0 columned row")
+	if targetRow[focusColumn] == 1: return targetRow
+	var scale = 1 / targetRow[focusColumn]
+	return targetRow.map(func(n):return n*scale)
+
+func normalize_row_on_column(targetRow: Array, unitRow: Array, focusColumn: int) -> Array:
+	var scale = targetRow[focusColumn]
+	var offsetRow: Array = unitRow.map(func(n):return n*scale)
+	var assembleRow: Array = []
+	for colInd: int in targetRow.size():
+		assembleRow.append(targetRow[colInd]-offsetRow[colInd])
+	return assembleRow
+
+func resolve_matrix_downwards(matrix: Helper.Matrix) -> void:
+	for colInd: int in matrix.mtx[0].size()-1:
+		# bring focus row up, but below the already processed rows
+		
+		var focusRowInd: int = get_closest_row_to_1(matrix, colInd)
+		var focusRow: Array = matrix.mtx[focusRowInd]
+		matrix.mtx.insert(colInd, get_unit_row_based_on_column(matrix.mtx.pop_at(focusRowInd), colInd))
+		for remainingRow: int in range(colInd+1, matrix.mtx.size()):
+			if matrix.mtx[remainingRow][colInd]!=0:
+				matrix.mtx[remainingRow] = normalize_row_on_column(matrix.mtx[remainingRow], focusRow, colInd)
+
+func solve2(input: String) -> Variant:
+	var solution: String = ""
+	var lookup: Array = get_p2_instructions(input)
+	var nodeIndeces: Dictionary[String, int] = get_p2_indeces(lookup)
+	var solveMatrix: Helper.Matrix = build_matrix(lookup, nodeIndeces)
+	for row in solveMatrix.mtx:
+		print(row)
+	print()
+	resolve_matrix_downwards(solveMatrix)
+	for row in solveMatrix.mtx:
+		print(row)
 	
 	
 	
