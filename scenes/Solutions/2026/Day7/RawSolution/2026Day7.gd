@@ -42,7 +42,6 @@ func evaluate_position_p1(target: String, lookup: Dictionary[String, Array]) -> 
 	return Vector2i(-1, -1)
 
 func solve1(input: String) -> Variant:
-	return ""
 	var lookup: Dictionary[String, Array] = build_lookup(input)
 	
 	var shovelPosition: Vector2i = evaluate_position_p1("SHOVEL", lookup)
@@ -89,29 +88,20 @@ func get_p2_instructions(input: String) -> Array:
 
 func get_p2_indeces(lookup: Array) -> Dictionary[String, int]:
 	var nodeInds: Dictionary[String, int] = {}
-	for instr: Array in lookup[1] + lookup[2]:
+	for instr: Array in lookup[0] + lookup[1] + lookup[2]:
 		for node: String in instr[0]:
 			if not nodeInds.has(node): nodeInds[node] = nodeInds.size()
 	return nodeInds
 
-func get_closest_row_to_1(mat: Helper.Matrix, colInd: int) -> int:
-	var colValsOfRows: Array = []
-	colValsOfRows.resize(mat.mtx.size())
-	for rowInd: int in range(colInd, mat.mtx.size()):
-		var row: Array = mat.mtx[rowInd]
-		colValsOfRows[rowInd] = row[colInd]
+func get_closest_row_to_1(mat: Helper.Matrix, colInd: int, startRow: int) -> int:
 	var minNum = INF
 	var minInd: int = -1
-	if minNum == 0: assert(false, "something's wrong i can feel it")
-	for colValInd: int in range(colInd, colValsOfRows.size()):
-		var colVal = colValsOfRows[colValInd]
-		var colValAbs = abs(colVal)
-		if colVal == 0: continue
-		if colValAbs < abs(minNum): 
+	for rowInd: int in range(startRow, mat.mtx.size()):
+		var colVal = mat.mtx[rowInd][colInd]
+		if abs(colVal) < 1e-9: continue
+		if abs(colVal) < abs(minNum): 
 			minNum = colVal
-			minInd = colValInd
-	if minInd == -1:
-		push_error("cannor find row")
+			minInd = rowInd
 	return minInd
 
 func build_matrix(lookup: Array, nodeIndeces: Dictionary[String, int]) -> Helper.Matrix:
@@ -155,29 +145,60 @@ func normalize_row_on_column(targetRow: Array, unitRow: Array, focusColumn: int)
 		assembleRow.append(targetRow[colInd]-offsetRow[colInd])
 	return assembleRow
 
-func resolve_matrix_downwards(matrix: Helper.Matrix) -> void:
+func resolve_matrix_downwards(matrix: Helper.Matrix) -> Array[int]:
+	var pivotCols: Array[int] = []
+	var pivotRow: int = 0
 	for colInd: int in matrix.mtx[0].size()-1:
-		# bring focus row up, but below the already processed rows
+		if pivotRow >= matrix.mtx.size(): break
+		var focusRowInd: int = get_closest_row_to_1(matrix, colInd, pivotRow)
+		if focusRowInd == -1: continue
+		var normRow: Array = get_unit_row_based_on_column(matrix.mtx.pop_at(focusRowInd), colInd)
 		
-		var focusRowInd: int = get_closest_row_to_1(matrix, colInd)
+		matrix.mtx.insert(pivotRow, normRow)
+		for remainingRow: int in range(pivotRow+1, matrix.mtx.size()):
+			if abs(matrix.mtx[remainingRow][colInd]) > 1e-9:
+				matrix.mtx[remainingRow] = normalize_row_on_column(matrix.mtx[remainingRow], normRow, colInd)
+		pivotCols.append(colInd)
+		pivotRow += 1
+	return pivotCols
+
+func zero_out_row(targetRow: Array, unitRow: Array, colInd: int) -> Array:
+	var scale: float = targetRow[colInd]
+	if abs(scale) < 1e-9: return targetRow
+	var manipRow: Array = []
+	for i: int in targetRow.size():
+		manipRow.append(targetRow[i] - unitRow[i]*scale)
+	return manipRow
+	
+
+func resolve_matrix_upwards(matrix: Helper.Matrix, pivotCols: Array[int]) -> void:
+	for focusRowInd: int in range(matrix.mtx.size()-1, -1, -1):
 		var focusRow: Array = matrix.mtx[focusRowInd]
-		matrix.mtx.insert(colInd, get_unit_row_based_on_column(matrix.mtx.pop_at(focusRowInd), colInd))
-		for remainingRow: int in range(colInd+1, matrix.mtx.size()):
-			if matrix.mtx[remainingRow][colInd]!=0:
-				matrix.mtx[remainingRow] = normalize_row_on_column(matrix.mtx[remainingRow], focusRow, colInd)
+		var pivotCol: int = pivotCols[focusRowInd]
+		for adjustRowInd: int in range(0, focusRowInd):
+			matrix.mtx[adjustRowInd] = zero_out_row(matrix.mtx[adjustRowInd], focusRow, pivotCol)
 
 func solve2(input: String) -> Variant:
 	var solution: String = ""
 	var lookup: Array = get_p2_instructions(input)
 	var nodeIndeces: Dictionary[String, int] = get_p2_indeces(lookup)
 	var solveMatrix: Helper.Matrix = build_matrix(lookup, nodeIndeces)
-	for row in solveMatrix.mtx:
-		print(row)
-	print()
-	resolve_matrix_downwards(solveMatrix)
-	for row in solveMatrix.mtx:
-		print(row)
+	print(nodeIndeces)
+	#for row in solveMatrix.mtx:
+	#	print(row)
+	#print()
+	var pivotCols: Array[int] = resolve_matrix_downwards(solveMatrix)
+	#for row in solveMatrix.mtx:
+	#	print(row)
+	#print()
+	resolve_matrix_upwards(solveMatrix, pivotCols)
+	#for row in solveMatrix.mtx:
+	#	print(row)
 	
-	
-	
+	var shovelRow: int = pivotCols.find(nodeIndeces["X"])
+	if shovelRow == -1:
+		push_error("SHOVEL is not determined")
+		return ""
+	var shovelPos: Vector2 = solveMatrix.mtx[shovelRow].back()
+	solution = str(str(int(shovelPos.x)) + "," + str(int(shovelPos.y)))
 	return solution
