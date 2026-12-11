@@ -197,7 +197,7 @@ func solve2(input: String) -> Variant:
 	
 	var shovelRow: int = pivotCols.find(nodeIndeces["X"])
 	if shovelRow == -1:
-		push_error("SHOVEL is not determined")
+		push_error("X is not determined")
 		return ""
 	var shovelPos: Vector2 = solveMatrix.mtx[shovelRow].back()
 	solution = str(str(int(shovelPos.x)) + "," + str(int(shovelPos.y)))
